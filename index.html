@@ -30,6 +30,8 @@ button{cursor:pointer}
 [hidden]{display:none!important}
 .mono{font-family:var(--mono)}
 #app{display:flex;height:100%;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+@media (display-mode: standalone){#app{padding-top:calc(env(safe-area-inset-top, 0px) + 30px)}}
+.sa #app{padding-top:calc(env(safe-area-inset-top, 0px) + 30px)}
 #rail{width:64px;flex:none;padding:16px 0;display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--panel);border-right:1px solid var(--b1);overflow-y:auto}
 .logo{width:32px;height:32px;flex:none;margin-bottom:14px;border-radius:8px;background:var(--tx);color:var(--bg);display:flex;align-items:center;justify-content:center;border:0;padding:0}
 .ri{width:40px;height:40px;flex:none;display:flex;align-items:center;justify-content:center;border:0;border-radius:8px;background:transparent;color:var(--mu);font-family:var(--mono);font-size:11px;font-weight:500;transition:background-color .15s,color .15s;padding:0}
@@ -40,7 +42,7 @@ button{cursor:pointer}
 #main{flex:1;display:flex;flex-direction:column;min-height:0;position:relative}
 
 /* band */
-.band{height:56px;flex:none;padding:0 28px 0 40px;display:flex;align-items:center;gap:16px;border-bottom:1px solid var(--b1);background:var(--band);overflow:hidden}
+.band{height:56px;flex:none;padding:0 28px 0 40px;display:flex;align-items:center;gap:16px;border-bottom:1px solid var(--b1);background:transparent;overflow:hidden;overflow:clip}
 .date{font-size:14px;font-weight:600;white-space:nowrap}
 .vsep{width:1px;height:20px;background:#26262B;flex:none}
 .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--mu);white-space:nowrap}
@@ -58,7 +60,7 @@ button{cursor:pointer}
 kbd{font-family:var(--mono);font-size:10px;padding:1px 5px;border:1px solid var(--b3);border-radius:4px}
 
 /* graph */
-.host{position:relative;flex:1;min-height:0;overflow:hidden}
+.host{position:relative;flex:1;min-height:0;overflow:hidden;overflow:clip}
 .stage{position:absolute;left:0;top:0;transform-origin:0 0}
 .stage>svg{position:absolute;left:0;top:0;overflow:visible}
 .cl{transition:opacity .35s ease}
@@ -173,7 +175,11 @@ kbd{font-family:var(--mono);font-size:10px;padding:1px 5px;border:1px solid var(
 .vp.locked{overflow:hidden;touch-action:none}
 .box{position:relative;margin:auto;flex:none;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px var(--b2);background:#16161A;transform-origin:center}
 .box canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
-.live{touch-action:inherit}
+.box canvas.hl{opacity:.3}
+.pred{pointer-events:none}
+.vp.fit{touch-action:none}
+.box.tn{animation:tn .2s cubic-bezier(.2,.8,.2,1)}.box.tp{animation:tp .2s cubic-bezier(.2,.8,.2,1)}
+@keyframes tn{from{transform:translateX(28px);opacity:.35}}@keyframes tp{from{transform:translateX(-28px);opacity:.35}}
 .rmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:12px;color:var(--mu);pointer-events:none;text-align:center;padding:24px}
 .nav{position:absolute;top:50%;margin-top:-19px;width:38px;height:38px;display:flex;align-items:center;justify-content:center;border:1px solid var(--b3);border-radius:50%;background:rgba(17,17,19,.92);color:var(--tx);padding:0;transition:background-color .15s,opacity .15s;z-index:3}
 .nav:hover{background:#1A1A1D}.nav:disabled{opacity:.25;cursor:default}
@@ -267,6 +273,7 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const f1 = (x) => Math.round(x * 10) / 10;
 const ACC = '#4F8CFF';
+const APP_VERSION = '1.4';
 const MAXBYTES = 300 * 1024 * 1024;
 const store = {
   get(k, d) { try { const v = localStorage.getItem('revise.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -1090,12 +1097,12 @@ ${fsBtn('ib')}
 <button class="tb" data-act="zout" aria-label="Zoom out">${ic('minus')}</button><button class="zl" data-act="zfit" id="zl" aria-label="Fit to screen">100%</button><button class="tb" data-act="zin" aria-label="Zoom in">${ic('plus')}</button>
 <button class="tb" data-act="thumbs" id="thb" aria-label="Show slide strip">${ic('grid')}</button>
 </div></div>
-<div class="vpw"><div class="vp" id="vp"><div class="box" id="box"><canvas class="pdf"></canvas><canvas class="ink" id="ink"></canvas><canvas class="live" id="live"></canvas></div></div>
+<div class="vpw"><div class="vp" id="vp"><div class="box" id="box"><canvas class="pdf"></canvas><canvas class="ink" id="ink"></canvas><canvas class="pred" id="pred"></canvas><canvas class="live" id="live"></canvas></div></div>
 <div class="rmsg" id="rmsg">Opening…</div>
 <button class="nav prev" data-act="prev" aria-label="Previous slide">${ic('back', 16, 2)}</button><button class="nav next" data-act="next" aria-label="Next slide">${ic('next', 16, 2)}</button>
 <div class="endb" id="endb" hidden></div></div>
 <footer class="rf"><div class="strip" id="strip"></div>
-<div class="pline"><span id="pl"></span><div class="bar"><i id="pbar" style="width:0"></i></div><span class="hint"><em>Pencil</em>writes<em style="margin-left:8px">Finger</em>scrolls</span></div></footer>
+<div class="pline"><span id="pl"></span><div class="bar"><i id="pbar" style="width:0"></i></div><span class="hint"><em>Pencil</em>writes<em style="margin-left:8px">Tap the edges</em>to turn</span></div></footer>
 </div>`;
 }
 function readerTitle() {
@@ -1122,6 +1129,7 @@ function updTools() {
   $('[data-act=undo]').disabled = !u.length; $('[data-act=redo]').disabled = !r.length;
   const vp = $('#vp'); vp.classList.toggle('locked', R.locked);
   vp.classList.toggle('zx', vp.scrollWidth > vp.clientWidth + 2);
+  vp.classList.toggle('fit', vp.scrollWidth <= vp.clientWidth + 2 && vp.scrollHeight <= vp.clientHeight + 2);
 }
 function updChrome() {
   const n = R.n, N = R.N || R.it.p || 0;
@@ -1228,7 +1236,8 @@ function trimCache() {
 async function show(n) {
   if (!R.pdf) return;
   n = clamp(n, 1, R.N);
-  if (n !== R.n) { R.cur = null; const lv = $('#live'); lv?.getContext('2d').clearRect(0, 0, lv.width, lv.height); }
+  const dir = Math.sign(n - R.n);
+  if (n !== R.n) { R.cur = null; R.er = null; clearLive(); }
   R.n = n;
   if (S.prog.pg[R.iid] !== n) { S.prog.pg[R.iid] = n; touchProg(); }
   updChrome();
@@ -1251,11 +1260,12 @@ async function show(n) {
   }
   const old = $('canvas.pdf', box);
   if (old !== cv) old.replaceWith(cv);
+  if (dir && !matchMedia('(prefers-reduced-motion: reduce)').matches) { box.classList.remove('tn', 'tp'); void box.offsetWidth; box.classList.add(dir > 0 ? 'tn' : 'tp'); }
   trimCache(); updTools();
-  prefetch(n + 1, w);
+  prefetch(n + 1, w); prefetch(n - 1, w);
 }
 async function prefetch(n, w) {
-  if (n > R.N || R.cache.has(n + '@' + w)) return;
+  if (n < 1 || n > R.N || R.cache.has(n + '@' + w)) return;
   const iid = R.iid;
   await new Promise((r) => setTimeout(r, 150));
   if (R.iid !== iid || R.cssW !== w || Math.abs(R.n - n) > 1) return;
@@ -1279,8 +1289,14 @@ function sizeInk() {
   let k = Math.min(window.devicePixelRatio || 1, 2);
   if (w * h * k * k > 6e6) k = Math.sqrt(6e6 / (w * h));
   R.inkK = k;
-  for (const id of ['ink', 'live']) { const c = $('#' + id); c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').setTransform(k, 0, 0, k, 0, 0); }
+  for (const id of ['ink', 'pred', 'live']) {
+    const c = $('#' + id); c.width = Math.round(w * k); c.height = Math.round(h * k);
+    const ctx = id === 'ink' ? c.getContext('2d') : c.getContext('2d', { desynchronized: true });
+    ctx.setTransform(k, 0, 0, k, 0, 0); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  }
+  R.predBox = null;
 }
+// one drawing rule for live and saved ink, so a stroke never moves when it is saved
 function strokeTo(ctx, s, W) {
   const f = W / 10000, p = s.pts, lw = Math.max(0.6, s.w * f);
   ctx.save();
@@ -1289,10 +1305,10 @@ function strokeTo(ctx, s, W) {
   ctx.globalAlpha = s.k === 'h' ? 0.3 : 1;
   ctx.lineWidth = lw;
   ctx.beginPath();
-  if (p.length <= 2 || (p.length === 4 && p[0] === p[2] && p[1] === p[3])) { ctx.arc(p[0] * f, p[1] * f, lw / 2, 0, Math.PI * 2); ctx.fill(); ctx.restore(); return; }
+  if (p.length <= 2) { ctx.arc(p[0] * f, p[1] * f, lw / 2, 0, Math.PI * 2); ctx.fill(); ctx.restore(); return; }
   ctx.moveTo(p[0] * f, p[1] * f);
-  let i = 2;
-  for (; i < p.length - 2; i += 2) ctx.quadraticCurveTo(p[i] * f, p[i + 1] * f, ((p[i] + p[i + 2]) / 2) * f, ((p[i + 1] + p[i + 3]) / 2) * f);
+  ctx.lineTo(((p[0] + p[2]) / 2) * f, ((p[1] + p[3]) / 2) * f);
+  for (let i = 2; i < p.length - 2; i += 2) ctx.quadraticCurveTo(p[i] * f, p[i + 1] * f, ((p[i] + p[i + 2]) / 2) * f, ((p[i + 1] + p[i + 3]) / 2) * f);
   ctx.lineTo(p[p.length - 2] * f, p[p.length - 1] * f);
   ctx.stroke();
   ctx.restore();
@@ -1300,32 +1316,53 @@ function strokeTo(ctx, s, W) {
 const pageInk = (n = R.n) => { if (!R.ink) R.ink = new Map(); if (!R.ink.has(n)) R.ink.set(n, []); return R.ink.get(n); };
 function drawInk() {
   const c = $('#ink'); if (!c) return;
-  const ctx = c.getContext('2d'); ctx.clearRect(0, 0, R.cssW, R.cssH);
+  const ctx = c.getContext('2d'); ctx.clearRect(0, 0, R.cssW + 2, R.cssH + 2);
   for (const s of R.ink?.get(R.n) || []) strokeTo(ctx, s, R.cssW);
 }
-function drawLive() {
-  R.raf = 0;
-  const c = $('#live'); if (!c) return;
-  const ctx = c.getContext('2d'); ctx.clearRect(0, 0, R.cssW, R.cssH);
-  if (!R.cur) return;
-  const s = R.cur, f = 10000 / R.cssW;
-  strokeTo(ctx, { k: s.k, c: s.c, w: s.w, pts: s.pts.map((v) => v * f) }, R.cssW);
+function clearLive() {
+  for (const id of ['live', 'pred']) { const c = $('#' + id); if (!c) continue; c.getContext('2d').clearRect(0, 0, R.cssW + 2, R.cssH + 2); c.classList.remove('hl'); }
+  R.predBox = null;
 }
+const drawLive = clearLive;
 function localPt(e) {
-  const r = $('#live').getBoundingClientRect();
+  const r = R.rect || $('#live').getBoundingClientRect();
   return [((e.clientX - r.left) * R.cssW) / r.width, ((e.clientY - r.top) * R.cssH) / r.height];
+}
+function liveStart(x, y) {
+  const s = R.cur, lw = Math.max(0.6, (s.w * R.cssW) / 10000), col = inkColor(s.c);
+  const lc = $('#live').getContext('2d'), pc = $('#pred').getContext('2d');
+  for (const c of [lc, pc]) { c.strokeStyle = c.fillStyle = col; c.lineWidth = lw; c.lineCap = 'round'; c.lineJoin = 'round'; c.globalAlpha = 1; }
+  $('#live').classList.toggle('hl', s.k === 'h'); $('#pred').classList.toggle('hl', s.k === 'h');
+  lc.beginPath(); lc.arc(x, y, lw / 2, 0, Math.PI * 2); lc.fill();
+  R.lc = lc; R.pc = pc; R.lw = lw; R.mid = [x, y];
+}
+function liveAdd(x, y) {
+  const p = R.cur.pts, n = p.length, px = p[n - 4], py = p[n - 3], mx = (px + x) / 2, my = (py + y) / 2, c = R.lc;
+  c.beginPath(); c.moveTo(R.mid[0], R.mid[1]);
+  if (n === 4) c.lineTo(mx, my); else c.quadraticCurveTo(px, py, mx, my);
+  c.stroke();
+  R.mid = [mx, my];
+}
+function livePred(extra) {
+  const c = R.pc;
+  if (R.predBox) { const b = R.predBox; c.clearRect(b[0], b[1], b[2] - b[0], b[3] - b[1]); }
+  const p = R.cur.pts, n = p.length, pts = [R.mid, [p[n - 2], p[n - 1]], ...extra];
+  c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+  let x0 = pts[0][0], y0 = pts[0][1], x1 = x0, y1 = y0;
+  for (let i = 1; i < pts.length; i++) { const [x, y] = pts[i]; c.lineTo(x, y); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  c.stroke();
+  const m = R.lw + 2; R.predBox = [x0 - m, y0 - m, x1 + m, y1 + m];
 }
 function pushOp(op) { const u = R.undo.get(R.n) || []; u.push(op); if (u.length > 200) u.shift(); R.undo.set(R.n, u); R.redo.set(R.n, []); }
 function commitStroke() {
-  const s = R.cur; R.cur = null;
-  if (!s || s.pts.length < 2) { drawLive(); return; }
+  const s = R.cur; R.cur = null; R.rect = null;
+  if (!s) { clearLive(); return; }
   const f = 10000 / R.cssW;
-  const pts = s.pts.map((v) => Math.round(v * f));
-  const st = { k: s.k, c: s.c, w: s.w, pts };
+  const st = { k: s.k, c: s.c, w: s.w, pts: s.pts.map((v) => Math.round(v * f)) };
   pageInk().push(st);
   pushOp({ t: 'add', s: st });
   strokeTo($('#ink').getContext('2d'), st, R.cssW);
-  drawLive();
+  clearLive();
   markInk(R.iid, R.n); updTools();
 }
 function distSeg(px, py, ax, ay, bx, by) {
@@ -1376,31 +1413,40 @@ function wireReader() {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault();
     try { live.setPointerCapture(e.pointerId); } catch (err) {}
+    R.rect = live.getBoundingClientRect();
     const [x, y] = localPt(e);
     if (R.tool === 'er') { R.er = { id: e.pointerId, removed: [] }; eraseAt(x, y); return; }
     const hl = R.tool === 'hl';
     R.cur = { id: e.pointerId, k: hl ? 'h' : 'p', c: R.color, w: ((hl ? 14 : 2.2) * R.zoom / R.cssW) * 10000, pts: [x, y] };
-    drawLive();
+    liveStart(x, y);
   });
   live.addEventListener('pointermove', (e) => {
     if (R.er && e.pointerId === R.er.id) { for (const ev of e.getCoalescedEvents?.() || [e]) { const [x, y] = localPt(ev); eraseAt(x, y); } return; }
     if (!R.cur || e.pointerId !== R.cur.id) return;
     e.preventDefault();
-    const evs = e.getCoalescedEvents?.() || [e];
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
     const p = R.cur.pts;
     for (const ev of evs.length ? evs : [e]) {
       const [x, y] = localPt(ev);
-      if (Math.hypot(x - p[p.length - 2], y - p[p.length - 1]) >= 0.7) p.push(x, y);
+      const dx = x - p[p.length - 2], dy = y - p[p.length - 1];
+      if (dx * dx + dy * dy < 0.16) continue;
+      p.push(x, y); liveAdd(x, y);
     }
-    if (!R.raf) R.raf = requestAnimationFrame(drawLive);
+    // draw the last bit at once (and a short look-ahead) so the line stays under the pencil tip
+    const n = p.length, lx = p[n - 2], ly = p[n - 1];
+    let extra = [];
+    const pr = e.getPredictedEvents ? e.getPredictedEvents() : [];
+    if (pr.length) { const [qx, qy] = localPt(pr[pr.length - 1]); if (Math.hypot(qx - lx, qy - ly) < 40) extra = [[qx, qy]]; }
+    else if (n >= 6) { let vx = lx - p[n - 4], vy = ly - p[n - 3]; const d = Math.hypot(vx, vy), cap = 10; if (d > cap) { vx *= cap / d; vy *= cap / d; } extra = [[lx + vx * 0.6, ly + vy * 0.6]]; }
+    livePred(extra);
   });
   const end = (e) => {
     if (R.er && e.pointerId === R.er.id) {
       if (R.er.removed.length) { pushOp({ t: 'del', items: R.er.removed }); markInk(R.iid, R.n); updTools(); }
-      R.er = null; return;
+      R.er = null; R.rect = null; return;
     }
     if (R.cur && e.pointerId === R.cur.id) {
-      if (e.type === 'pointercancel' && R.cur.pts.length < 6) { R.cur = null; drawLive(); return; }
+      if (e.type === 'pointercancel' && R.cur.pts.length < 6) { R.cur = null; R.rect = null; clearLive(); return; }
       commitStroke();
     }
   };
@@ -1422,8 +1468,9 @@ function wireReader() {
     if (!tp.has(e.pointerId)) return;
     tp.delete(e.pointerId);
     if (sw && e.pointerId === sw.id && e.type === 'pointerup' && !R.pinch) {
-      const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
-      if (Math.abs(dx) > 60 && Math.abs(dy) < Math.abs(dx) * 0.6 && e.timeStamp - sw.t < 800 && !vp.classList.contains('zx')) go2(dx < 0 ? 1 : -1);
+      const dx = e.clientX - sw.x, dy = e.clientY - sw.y, dt = e.timeStamp - sw.t;
+      if (Math.abs(dx) > 60 && Math.abs(dy) < Math.abs(dx) * 0.6 && dt < 800 && !vp.classList.contains('zx')) go2(dx < 0 ? 1 : -1);
+      else if (Math.abs(dx) < 14 && Math.abs(dy) < 14 && dt < 450) { const r = vp.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width; if (fx > 0.6) go2(1); else if (fx < 0.4) go2(-1); }
     }
     sw = null;
     if (R.pinch && tp.size < 2 && !R.gest) { const z = R.pinch.next; R.pinch = null; box.style.transform = ''; setZoom(z); }
@@ -1565,10 +1612,18 @@ function settingsDialog() {
 ${fsBtn('obtn') ? `<div class="tog"><span>Full screen<br><small class="mono" style="color:var(--mu);font-size:11px">Hides the browser around the app.</small></span>${fsBtn('obtn')}</div>` : ''}
 <div class="tog"><span>Back up everything<br><small class="mono" style="color:var(--mu);font-size:11px">Files, positions and notes in one .zip, to keep or to move to a computer.</small></span><button class="obtn" id="bk">${ic('upload', 14, 2)}Prepare</button></div>
 <div class="tog"><span>Import a library or backup<br><small class="mono" style="color:var(--mu);font-size:11px">Adds a .zip made by Revise to this device.</small></span><button class="obtn" data-act="import">${ic('plus', 14, 2)}Import</button></div>
+<div class="tog"><span>App version · <span class="mono">Revise ${APP_VERSION}</span><br><small class="mono" style="color:var(--mu);font-size:11px">Loads the newest version from GitHub. Your files stay.</small></span><button class="obtn" id="upd">${ic('rev', 14, 2)}Update now</button></div>
 <div class="fld">Storage on this device<div id="stor" class="mono" style="color:var(--mu2);font-size:12px">Checking…</div></div>
 <div class="warn">Everything is stored on this device only. Make a backup now and then: if the app is deleted from the Home Screen, its files go with it. Apple Pencil writes, your finger scrolls and swipes; <b>Lock</b> freezes the page.</div>
 </div></div>`);
   S.assets.list().then((r) => { const u = r.usage; $('#stor').innerHTML = u.maxBytes ? `<div class="meter" style="width:100%;margin:6px 0"><b style="width:${Math.min(100, (u.bytes / u.maxBytes) * 100).toFixed(1)}%"></b></div>${(u.bytes / 1048576).toFixed(0)} MB used · ${u.files} files` : `${u.files} files`; }).catch(() => { $('#stor').textContent = 'Unavailable right now.'; });
+  $('#upd', L).addEventListener('click', async (e) => {
+    const b = e.currentTarget; b.disabled = true; b.textContent = 'Updating…';
+    await flushProg().catch(() => {}); await flushInk().catch(() => {});
+    try { const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); } catch (err) {}
+    try { const ks = await caches.keys(); await Promise.all(ks.filter((k) => k.startsWith('revise-v')).map((k) => caches.delete(k))); } catch (err) {}
+    location.reload();
+  });
   const bk = $('#bk', L); let file = null;
   bk.addEventListener('click', async () => {
     if (file) { saveFile(file); return; }
@@ -1749,6 +1804,7 @@ ${st.ph ? `<div class="grid2"><label class="fld">Label<input class="inp" id="phc
 // ───────────────────────── full screen
 const fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 const standalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+if (standalone()) document.documentElement.classList.add('sa');
 function fsBtn(cls) { if (standalone() || !(document.fullscreenEnabled || document.webkitFullscreenEnabled)) return ''; const on = fsOn(); return `<button class="${cls}" data-act="fs" aria-label="${on ? 'Exit full screen' : 'Full screen'}" title="${on ? 'Exit full screen' : 'Full screen'}">${ic(on ? 'fsx' : 'fs', cls === 'obtn' ? 14 : 18)}${cls === 'obtn' ? (on ? 'Exit' : 'Enter') : ''}</button>`; }
 const FS_NO = 'Full screen isn\'t available here. Add Revise to your Home Screen instead.';
 async function toggleFS() {
